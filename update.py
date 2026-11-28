@@ -44,14 +44,16 @@ query($u:String!){
 def style(acc_light, acc_dark):
     return (
         "<style>"
-        ".panel{fill:#f6f8fa;stroke:#d0d7de}.tile{fill:#e8ebef}.t1{fill:#1f2328}.t2{fill:#656d76}"
-        ".c0{fill:#e1e4e8}"
+        ".panel{fill:#f0eee6;stroke:#e3dccb}.tile{fill:#e6e2d6}.t1{fill:#141413}.t2{fill:#73726c}"
+        ".ser{font-family:Georgia,'Times New Roman',serif}"
+        ".mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}"
+        ".c0{fill:#e2ddd0}"
         ".sw{stroke:#8c959f}.so{stroke:#d9640a}.sy{stroke:#bf8f00}.sg{stroke:#1a7f37}.sb{stroke:#0969da}"
         ".fw{fill:#8c959f}.fo{fill:#d9640a}.fy{fill:#bf8f00}.fg{fill:#1a7f37}.fb{fill:#0969da}"
         f".acc{{fill:{acc_light}}}"
         "@media (prefers-color-scheme:dark){"
-        ".panel{fill:#282828;stroke:#282828}.tile{fill:#333}.t1{fill:#eff1f6}.t2{fill:#a3a3a3}"
-        ".c0{fill:#3a3a3a}"
+        ".panel{fill:#2b2a27;stroke:#2b2a27}.tile{fill:#383632}.t1{fill:#faf9f5}.t2{fill:#a8a59b}"
+        ".c0{fill:#3a3834}"
         ".sw{stroke:#e6edf3}.so{stroke:#ff8a1f}.sy{stroke:#f2cc3a}.sg{stroke:#3fb950}.sb{stroke:#4493f8}"
         ".fw{fill:#e6edf3}.fo{fill:#ff8a1f}.fy{fill:#f2cc3a}.fg{fill:#3fb950}.fb{fill:#4493f8}"
         f".acc{{fill:{acc_dark}}}"
@@ -205,17 +207,37 @@ def heat_panel(y, header, stats, counts):
     return f'<rect y="{y}" width="{W}" height="{h:.0f}" rx="12" class="panel"/>' + out, h
 
 
-def write_card(path, label, acc_light, acc_dark, gauge_svg, tiles_svg, header, stats, counts):
+HEAD_H = 60
+
+
+def brand_header(title, sub, glyph, handle):
+    """Top strip that says whose track record this is and from where."""
+    stamp = datetime.now(TZ).strftime("%d %b %Y").lstrip("0")
+    return (
+        '<rect y="4" width="40" height="40" rx="10" class="acc" fill-opacity=".16"/>'
+        f'<text x="20" y="29" text-anchor="middle" font-size="15" font-weight="700" '
+        f'class="acc mono">{html.escape(glyph)}</text>'
+        f'<text x="54" y="22" font-size="22" class="t1 ser">{html.escape(title)}</text>'
+        f'<text x="54" y="40" font-size="12.5" class="t2">{html.escape(sub)}</text>'
+        f'<text x="{W - 4}" y="22" text-anchor="end" font-size="13" class="t1">@{html.escape(handle)}</text>'
+        f'<text x="{W - 4}" y="40" text-anchor="end" font-size="12.5" class="t2">Updated {stamp}</text>'
+    )
+
+
+def write_card(path, label, acc_light, acc_dark, gauge_svg, tiles_svg, header, stats, counts, brand=None):
     y2 = P1_H + 12
     p2, h2 = heat_panel(y2, header, stats, counts)
     # panels are drawn first so text sits on top; heat_panel returns rect+content together
-    H = y2 + h2
+    top = HEAD_H if brand else 0
+    H = top + y2 + h2
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H:.0f}" viewBox="0 0 {W} {H:.0f}" '
         f'role="img" aria-label="{html.escape(label)}" font-family="Segoe UI,Helvetica,Arial,sans-serif">'
         f"{style(acc_light, acc_dark)}"
+        f'{brand_header(*brand) if brand else ""}'
+        f'<g transform="translate(0 {top})">'
         f'<rect width="{W}" height="{P1_H}" rx="12" class="panel"/>'
-        f"{gauge_svg}{tiles_svg}{p2}</svg>"
+        f"{gauge_svg}{tiles_svg}{p2}</g></svg>"
     )
     with open(path, "w", encoding="utf-8") as f:
         f.write(svg)
@@ -270,7 +292,8 @@ def leetcode_render(solved, totals, streak, active_days, counts):
     n_sub = sum(v for d, v in counts.items() if wstart <= d <= today)
     write_card("leetcode.svg", "LeetCode stats", "#e08600", "#ffa116", g,
                tiles_two_line(tiles), (str(n_sub), "submissions in the past one year"),
-               stats_line(active_days, max(longest_run(counts), streak), streak), counts)
+               stats_line(active_days, max(longest_run(counts), streak), streak), counts,
+               brand=("LeetCode", "Problem-solving track record", "{ }", LEETCODE_USER))
 
 
 # ---------- pwn.college ----------
@@ -293,7 +316,8 @@ def pwncollege_from_dojos(data):
     g = gauge(segs, len(solves), sum(t for _, t, _, _ in data), gap=7)
     write_card("pwncollege.svg", "pwn.college stats", "#1a7f37", "#3fb950", g,
                tiles_one_line(tiles), None,
-               stats_line(len(set(days)), longest_run(days), streak_days(days)), counts)
+               stats_line(len(set(days)), longest_run(days), streak_days(days)), counts,
+               brand=("pwn.college", "Cybersecurity training track record", "$_", PWN_USER))
 
 
 def pwncollege():

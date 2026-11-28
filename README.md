@@ -9,7 +9,7 @@
 
 
 <p align="center">
-  <a href="https://pwn.college/"><img src="./pwncollege.svg" width="640" alt="pwn.college track record"></a>
+  <a href="https://pwn.college/hacker/169229"><img src="./pwncollege.svg" width="640" alt="pwn.college track record"></a>
 </p>
 
 </details>

@@ -1,5 +1,5 @@
 <details>
-<summary><b>Study log</b> &nbsp;<sub>(click to expand)</sub></summary>
+<summary><b>Study log</b> &nbsp;<sub>(just for fun)</sub></summary>
 <br>
 
 
